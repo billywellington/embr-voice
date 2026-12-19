@@ -6,10 +6,10 @@ Most issues fall into one of six buckets. Find the symptom, try the fix, escalat
 
 **Symptom:** You tap `Ctrl` + `Win`, nothing happens. No tray pulse, no overlay.
 
-- **Check Embr is actually running:** look for the orange waveform in the tray. If you don't see it (even after expanding the `⌄` chevron), Embr isn't running. Double-click `Embr.exe` again.
+- **Check Embr is actually running:** look for the orange waveform in the tray. If you don't see it (even after expanding the `⌄` chevron), Embr isn't running. Double-click `Embr Voice.exe` again.
 - **Check Embr isn't paused:** tray icon is grey when paused. Right-click → Resume.
 - **Check the hotkey wasn't changed:** Settings → Dictation → Hotkey. Default is `Ctrl` + `Win`.
-- **Admin windows refuse keystrokes from non-admin apps.** If you're trying to dictate into Task Manager / Registry Editor / an elevated PowerShell, right-click `Embr.exe` → Run as administrator.
+- **Admin windows refuse keystrokes from non-admin apps.** If you're trying to dictate into Task Manager / Registry Editor / an elevated PowerShell, right-click `Embr Voice.exe` → Run as administrator.
 - **Gaming mode may be intercepting:** Xbox Game Bar, Razer Cortex, NVIDIA GeForce Overlay all hook `Win` combos aggressively. Disable them for a quick test.
 - **Sticky Keys prompt:** if you see a "Do you want to turn on Sticky Keys?" dialog when pressing `Ctrl` + `Win`, disable Sticky Keys. **Settings → Accessibility → Keyboard → Sticky keys → off.**
 
@@ -42,7 +42,7 @@ Most issues fall into one of six buckets. Find the symptom, try the fix, escalat
 ### "Network error" / HTTP 0 / timeout
 - Check you're online.
 - Check a VPN isn't intercepting api.openai.com.
-- Check Windows Firewall hasn't blocked Embr.exe.
+- Check Windows Firewall hasn't blocked Embr Voice.exe.
 - Settings → Advanced → HTTP timeout → bump to 60s if you're on slow internet.
 
 ### "Service unavailable" / HTTP 5xx

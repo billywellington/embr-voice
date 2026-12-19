@@ -1,8 +1,8 @@
-"""Generate kaira.ico with multiple sizes — used by PyInstaller for the
+"""Generate embr_voice.ico with multiple sizes — used by PyInstaller for the
 .exe icon, and by Qt at runtime for the window title-bar icon.
 
 Design: Warm Ember waveform bars (#ff9500) on a near-black rounded
-square background (#0d0a08), matching the Kaira brand and the tray icon.
+square background (#0d0a08), matching the Embr Voice brand and the tray icon.
 
 Run from the project root:
     .venv312\\Scripts\\python.exe scripts\\make_icon.py
@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QPainter, QColor, QPixmap, QImage
 from PyQt6.QtCore import Qt, QBuffer, QIODevice
 
-OUT_PATH = os.path.join(os.path.dirname(__file__), "..", "kaira.ico")
+OUT_PATH = os.path.join(os.path.dirname(__file__), "..", "embr_voice.ico")
 OUT_PATH = os.path.abspath(OUT_PATH)
 
 BG_COLOR     = QColor("#0d0a08")   # Warm Ember near-black
@@ -23,8 +23,8 @@ BAR_COLOR    = QColor("#ff9500")   # Warm Ember orange
 ICON_SIZES   = [16, 32, 48, 64, 128, 256]   # all standard Windows icon sizes
 
 
-def render_kaira_icon(size: int) -> QPixmap:
-    """Render the Kaira waveform-bars icon at a given size."""
+def render_embr_voice_icon(size: int) -> QPixmap:
+    """Render the Embr Voice waveform-bars icon at a given size."""
     pm = QPixmap(size, size)
     pm.fill(QColor(0, 0, 0, 0))
 
@@ -59,7 +59,7 @@ def render_kaira_icon(size: int) -> QPixmap:
 
 def save_multi_size_ico(sizes, out_path):
     """Write an .ico containing all requested sizes using QImage's ICO writer."""
-    images = [render_kaira_icon(s).toImage() for s in sizes]
+    images = [render_embr_voice_icon(s).toImage() for s in sizes]
     # QImage can write ICO with multiple sizes via the Qt ICO handler,
     # but it only persists one size per QImage save. The robust approach:
     # use Pillow if available (handles multi-size ICO natively), otherwise
@@ -97,7 +97,7 @@ def main():
     app = QApplication.instance() or QApplication(sys.argv)
     save_multi_size_ico(ICON_SIZES, OUT_PATH)
     sz = os.path.getsize(OUT_PATH)
-    print(f"[OK] kaira.ico — {sz:,} bytes, sizes: {ICON_SIZES}")
+    print(f"[OK] embr_voice.ico — {sz:,} bytes, sizes: {ICON_SIZES}")
 
 
 if __name__ == "__main__":

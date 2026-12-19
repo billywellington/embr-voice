@@ -1,12 +1,12 @@
-# Kaira Strategic Intelligence Report: Voice Dictation Market Map, Feature Analysis & Innovation Roadmap
+# Embr Voice Strategic Intelligence Report: Voice Dictation Market Map, Feature Analysis & Innovation Roadmap
 
-> *A comprehensive competitive brief for building Kaira into the world's best free voice dictation tool*
+> *A comprehensive competitive brief for building Embr Voice into the world's best free voice dictation tool*
 
 ***
 
 ## Executive Summary
 
-The voice dictation market in 2026 is large, fragmented, and ripe for disruption. Most tools charge $8–$55/month for features that are ultimately an LLM API call, a hotkey listener, and a text injection layer away. The market leaders — Wispr Flow, Aqua Voice, SuperWhisper, and Dragon — each have a distinct moat, but none offers everything for free. Kaira's architecture (Whisper + GPT-4o-mini + floating overlay) already matches the core workflow of tools charging $12–$15/month. This report maps every significant competitor, dissects their premium features by category, identifies which premium features Kaira can replicate for near-zero cost, and proposes 20 genuinely novel ideas that no current tool offers.
+The voice dictation market in 2026 is large, fragmented, and ripe for disruption. Most tools charge $8–$55/month for features that are ultimately an LLM API call, a hotkey listener, and a text injection layer away. The market leaders — Wispr Flow, Aqua Voice, SuperWhisper, and Dragon — each have a distinct moat, but none offers everything for free. Embr Voice's architecture (Whisper + GPT-4o-mini + floating overlay) already matches the core workflow of tools charging $12–$15/month. This report maps every significant competitor, dissects their premium features by category, identifies which premium features Embr Voice can replicate for near-zero cost, and proposes 20 genuinely novel ideas that no current tool offers.
 
 ***
 
@@ -14,7 +14,7 @@ The voice dictation market in 2026 is large, fragmented, and ripe for disruption
 
 ### Tier 1 — AI-Powered Subscription Tools (Cloud)
 
-These are the direct competitors Kaira needs to beat. They charge for what is effectively API access with a polished UI.
+These are the direct competitors Embr Voice needs to beat. They charge for what is effectively API access with a polished UI.
 
 | Tool | Website | Pricing | Platforms | STT Engine | Notes |
 |---|---|---|---|---|---|
@@ -184,7 +184,7 @@ Say a short trigger word → paste a pre-saved block of text.
 
 | Feature | Free | Paid | Tool Offering |
 |---|---|---|---|
-| Works system-wide (any app) | ✅ Voquill, Wispr Basic, Kaira | ✅ All | Core feature for all desktop tools |
+| Works system-wide (any app) | ✅ Voquill, Wispr Basic, Embr Voice | ✅ All | Core feature for all desktop tools |
 | Browser extension (works on web) | ✅ Voice In (free Chrome)[^55] | ✅ Voice In Plus | Most desktop tools work everywhere |
 | Mobile app | ❌ most free tools | ✅ Wispr (iOS/Android), Otter, Notta | Mobile frequently paywalled or separate[^73][^3] |
 | API access | ❌ | ✅ Speechnotes ($0.10/min), Dragon API, Otter API | |
@@ -223,13 +223,13 @@ Say a short trigger word → paste a pre-saved block of text.
 
 ***
 
-## Part 3: Feature Gap Analysis — What Kaira Can Offer for Free
+## Part 3: Feature Gap Analysis — What Embr Voice Can Offer for Free
 
 ### Priority Matrix
 
 | Feature | Impact on Switching | Build Difficulty | API Cost | Technical Approach |
 |---|---|---|---|---|
-| **Command Mode (voice editing)** | 🔴 Very High | 🟢 Easy | ~$0 (LLM prompt) | System prompt variant per command; hotkey or spoken trigger prefix ("kaira, make this formal") |
+| **Command Mode (voice editing)** | 🔴 Very High | 🟢 Easy | ~$0 (LLM prompt) | System prompt variant per command; hotkey or spoken trigger prefix ("Embr Voice, make this formal") |
 | **Backtrack Correction** | 🔴 High | 🟢 Easy | ~$0 | GPT-4o-mini prompt detects self-correction patterns; already partially doable |
 | **Per-App Context Formatting** | 🔴 High | 🟡 Medium | ~$0 | Win32 `GetForegroundWindow()` + `GetWindowText()` to get app name; swap system prompt |
 | **Voice Snippets / Text Expansion** | 🟠 High | 🟢 Easy | $0 | Local JSON file; trigger phrase detection pre-LLM |
@@ -242,7 +242,7 @@ Say a short trigger word → paste a pre-saved block of text.
 | **Screen Context (On-Device OCR)** | 🟡 Medium | 🟡 Medium | $0 | `mss` for screenshot; `pytesseract` for OCR; inject top N unique words into Whisper prompt |
 | **Wake Word / Always-On** | 🟠 Medium | 🟡 Medium | $0 | `pvporcupine` (free tier); custom wake word |
 | **Meeting Transcription (Audio Capture)** | 🟡 Medium | 🟡 Medium | Low | `soundcard` library for loopback; pipe to Whisper; WASAPI on Windows |
-| **MCP Server / IDE Integration** | 🟡 Medium (devs) | 🟡 Medium | $0 | Expose `kaira_dictate()` as MCP tool; Cursor/Claude Code pick it up[^9] |
+| **MCP Server / IDE Integration** | 🟡 Medium (devs) | 🟡 Medium | $0 | Expose `embr_voice_dictate()` as MCP tool; Cursor/Claude Code pick it up[^9] |
 | **Real-Time Translation** | 🟡 Medium | 🔴 Hard | Low | Whisper transcribes; GPT-4o-mini translates; inject translated text; ~1–2s extra latency |
 | **BYOK Support** | 🟠 Medium | 🟢 Easy | $0 | Config file for API keys; already ~halfway there |
 | **Emotion/Intent Detection** | 🟡 Low-Medium | 🔴 Hard | Low | librosa for prosody features; lightweight SER model (RAVDESS-trained); adjust cleanup prompt[^89] |
@@ -254,7 +254,7 @@ Say a short trigger word → paste a pre-saved block of text.
 **Group 1 — Implement Now (Easy wins, high impact):**
 These are LLM prompt changes or minor Python additions that directly undercut Wispr Flow's paid tier.
 
-1. **Command Mode** — Detect spoken prefix "kaira, [instruction]" before pasting; route through a different system prompt. Wispr Flow charges $12/mo specifically for this.[^1]
+1. **Command Mode** — Detect spoken prefix "Embr Voice, [instruction]" before pasting; route through a different system prompt. Wispr Flow charges $12/mo specifically for this.[^1]
 2. **Per-App Formatting** — `win32gui.GetWindowText(win32gui.GetForegroundWindow())` gives app name. Map app names to system prompt variants (Slack → casual, Gmail → email format, VS Code → code comment). Zero API cost.
 3. **Voice Snippets** — Local `snippets.json`; scan transcription for trigger words before sending to GPT; expand inline. Already architected in Wispr Flow's free tier.[^72]
 4. **Custom Vocabulary** — `vocabulary.json` injected as prefix in the Whisper `prompt` parameter (Whisper accepts an initial prompt for terminology bias). Zero cost.
@@ -270,11 +270,11 @@ These are LLM prompt changes or minor Python additions that directly undercut Wi
 
 **Group 3 — Implement Later (Complex but unique):**
 
-11. **Meeting Transcription** — Use `soundcard` (Windows WASAPI loopback) to capture system audio; buffer and transcribe with Whisper. Differentiates Kaira as both a dictation and meeting tool.
+11. **Meeting Transcription** — Use `soundcard` (Windows WASAPI loopback) to capture system audio; buffer and transcribe with Whisper. Differentiates Embr Voice as both a dictation and meeting tool.
 12. **Real-Time Translation** — Post-transcription GPT-4o-mini translation pass; language selector in UI. Cost: ~$0.001 per 500 words.
-13. **MCP Server** — Expose Kaira as an MCP server so Claude Code, Cursor, and other AI coding tools can call `kaira_dictate()` directly. Spokenly does this but it's paywalled.[^9]
+13. **MCP Server** — Expose Embr Voice as an MCP server so Claude Code, Cursor, and other AI coding tools can call `embr_voice_dictate()` directly. Spokenly does this but it's paywalled.[^9]
 
-**What Kaira Cannot Realistically Offer for Free:**
+**What Embr Voice Cannot Realistically Offer for Free:**
 - HIPAA/SOC2 compliance (requires formal audits, legal infrastructure)
 - Team collaboration with server-side sync (requires backend hosting)
 - Dragon-level voice computer navigation (requires 2+ years of scripting ecosystem)
@@ -284,17 +284,17 @@ These are LLM prompt changes or minor Python additions that directly undercut Wi
 
 ## Part 4: Innovation Roadmap — Features No Tool Currently Offers
 
-The following 20 ideas represent features that would make Kaira genuinely novel — not just cheaper, but *better* than every paid tool. Each is assessed for feasibility.
+The following 20 ideas represent features that would make Embr Voice genuinely novel — not just cheaper, but *better* than every paid tool. Each is assessed for feasibility.
 
 ***
 
 ### 4.1 Review Mode — "Show Me What You Changed"
 
-**What it is:** Before pasting text, Kaira shows a floating diff of raw speech vs. cleaned output. Green = added, red = removed. User can approve, revert a specific change, or re-dictate.
+**What it is:** Before pasting text, Embr Voice shows a floating diff of raw speech vs. cleaned output. Green = added, red = removed. User can approve, revert a specific change, or re-dictate.
 
 **Why no one does it:** Existing tools treat AI cleanup as a black box. Users either accept everything or nothing.
 
-**Feasibility:** 🟢 Easy. Python `difflib.SequenceMatcher` generates word-level diffs. Overlay already exists in Kaira.
+**Feasibility:** 🟢 Easy. Python `difflib.SequenceMatcher` generates word-level diffs. Overlay already exists in Embr Voice.
 
 **Tech:** `difflib`, modified overlay widget.
 
@@ -302,7 +302,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.2 Personal Writing Style Learning — "Write Like Me"
 
-**What it is:** Kaira reads samples of your past writing (emails, documents, notes) and builds a style profile — your average sentence length, preferred vocabulary, level of formality, punctuation habits. Every cleanup then tries to match *your* style, not a generic "professional" style.
+**What it is:** Embr Voice reads samples of your past writing (emails, documents, notes) and builds a style profile — your average sentence length, preferred vocabulary, level of formality, punctuation habits. Every cleanup then tries to match *your* style, not a generic "professional" style.
 
 **Why no one does it:** Willow Voice claims to learn vocabulary, but no tool builds a genuine stylometric profile. Most tools optimize for generic professional tone.[^11]
 
@@ -314,7 +314,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.3 Vibe Coding Mode — Natural Language → Code
 
-**What it is:** A dedicated dictation mode for developers. Instead of dictating code syntax, you describe intent ("create a Python function that takes a list of names and returns them sorted by last name"). Kaira detects the active IDE, captures surrounding code context via OCR or clipboard, and routes through a coding-optimized prompt.
+**What it is:** A dedicated dictation mode for developers. Instead of dictating code syntax, you describe intent ("create a Python function that takes a list of names and returns them sorted by last name"). Embr Voice detects the active IDE, captures surrounding code context via OCR or clipboard, and routes through a coding-optimized prompt.
 
 **Why this is novel:** Talon does voice coding but requires phonetic commands and Python scripting. Wispr Flow passes text to the AI editor. No tool combines voice dictation + active code context + natural language intent in a single workflow.[^67][^74]
 
@@ -324,9 +324,9 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ***
 
-### 4.4 Kaira Agent Mode — Voice-Controlled App Automation
+### 4.4 Embr Voice Agent Mode — Voice-Controlled App Automation
 
-**What it is:** Beyond text input, Kaira interprets intent and performs actions. "Open Chrome and go to Gmail" → opens Chrome, navigates to Gmail. "Copy that last paragraph and paste it into Slack" → uses PyAutoGUI to execute.
+**What it is:** Beyond text input, Embr Voice interprets intent and performs actions. "Open Chrome and go to Gmail" → opens Chrome, navigates to Gmail. "Copy that last paragraph and paste it into Slack" → uses PyAutoGUI to execute.
 
 **Why this is novel:** Talon does this but requires scripting expertise. Windows Voice Access is rudimentary. No tool offers LLM-powered intent-to-automation with zero configuration.[^60][^67]
 
@@ -350,7 +350,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.6 Full Offline Mode with Local LLM Cleanup
 
-**What it is:** Kaira runs entirely offline — no internet, no API keys, zero cost per use. `faster-whisper` for transcription; Ollama (Llama 3.2 3B or Phi-3 Mini) for text cleanup. Achieves ~90% of GPT-4o-mini quality at zero marginal cost.
+**What it is:** Embr Voice runs entirely offline — no internet, no API keys, zero cost per use. `faster-whisper` for transcription; Ollama (Llama 3.2 3B or Phi-3 Mini) for text cleanup. Achieves ~90% of GPT-4o-mini quality at zero marginal cost.
 
 **Why this is novel:** VoiceTypr and Voibe offer offline transcription, but their "AI cleanup" still calls cloud APIs. SuperWhisper allows local models but not local cleanup LLMs. No consumer tool offers fully offline transcription + AI cleanup in a single workflow.[^17][^4][^21]
 
@@ -362,7 +362,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.7 Meeting Co-Pilot Mode — Ambient Audio Transcription
 
-**What it is:** Kaira captures system audio (not just microphone) to transcribe meetings happening in Zoom, Teams, or any call — without a bot joining. Speaker labels where detectable. Real-time transcript in the overlay; post-meeting summary on command.
+**What it is:** Embr Voice captures system audio (not just microphone) to transcribe meetings happening in Zoom, Teams, or any call — without a bot joining. Speaker labels where detectable. Real-time transcript in the overlay; post-meeting summary on command.
 
 **Why this is novel:** Otter uses a bot that joins meetings visibly. Jamie.ai captures system audio but is a separate paid product. No free, local tool transcribes ambient call audio with speaker separation.[^82]
 
@@ -374,7 +374,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.8 Emotion / Urgency Detection → Output Tuning
 
-**What it is:** Kaira detects prosodic features of your speech (speaking speed, pitch, energy) to infer urgency or emphasis. Fast + high-energy speech → more direct, punchy output. Slow + deliberate → more formal, structured. Frustrated tone → Kaira suggests softening the message.
+**What it is:** Embr Voice detects prosodic features of your speech (speaking speed, pitch, energy) to infer urgency or emphasis. Fast + high-energy speech → more direct, punchy output. Slow + deliberate → more formal, structured. Frustrated tone → Embr Voice suggests softening the message.
 
 **Why this is novel:** Emotion detection in speech is an active research area but no dictation tool uses it to tune output style. This is a true zero-to-one feature.[^89][^90]
 
@@ -384,9 +384,9 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ***
 
-### 4.9 Kaira Prompt Injection Mode — "Talk to Your AI"
+### 4.9 Embr Voice Prompt Injection Mode — "Talk to Your AI"
 
-**What it is:** A dedicated mode where dictated text is automatically sent to the active AI chat (ChatGPT, Claude, Cursor) as a message, not just typed in a text field. Kaira detects which AI assistant is focused, composes and submits the prompt, and waits for the response.
+**What it is:** A dedicated mode where dictated text is automatically sent to the active AI chat (ChatGPT, Claude, Cursor) as a message, not just typed in a text field. Embr Voice detects which AI assistant is focused, composes and submits the prompt, and waits for the response.
 
 **Why this is novel:** Voice In supports ChatGPT/Claude text entry but just types — it doesn't submit. No tool auto-submits voice prompts to AI assistants with context awareness.[^91]
 
@@ -398,7 +398,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.10 Context-Aware Snippet Suggestions
 
-**What it is:** After transcribing, Kaira detects patterns that match common templates (email sign-offs, meeting invites, code boilerplate) and proactively suggests "Did you want to expand this to your email signature?" — like autocomplete, but for voice.
+**What it is:** After transcribing, Embr Voice detects patterns that match common templates (email sign-offs, meeting invites, code boilerplate) and proactively suggests "Did you want to expand this to your email signature?" — like autocomplete, but for voice.
 
 **Why this is novel:** Wispr has snippets but requires manual triggers. This is proactive suggestion based on semantic similarity.[^72]
 
@@ -410,7 +410,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.11 Progressive Dictation — Talk, Pause, Continue
 
-**What it is:** A persistent buffer mode where Kaira accumulates multiple dictation sessions into a single document. Speak a sentence, pause, speak more — it concatenates and re-formats the whole thing as a coherent paragraph only when you signal "done."
+**What it is:** A persistent buffer mode where Embr Voice accumulates multiple dictation sessions into a single document. Speak a sentence, pause, speak more — it concatenates and re-formats the whole thing as a coherent paragraph only when you signal "done."
 
 **Why this is novel:** All current tools process each session independently. There's no tool that treats a 20-minute intermittent dictation session as a single coherent document.
 
@@ -422,7 +422,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.12 Selective Paste — Dictation with Structured Fields
 
-**What it is:** Define a template ("To: [RECIPIENT], Subject: [SUBJECT], Body: [BODY]") and Kaira uses voice to fill each field in sequence. Say "recipient: John Smith. Subject: Q1 Report. Body: [dictate freely]." Kaira slots each piece into the right field.
+**What it is:** Define a template ("To: [RECIPIENT], Subject: [SUBJECT], Body: [BODY]") and Embr Voice uses voice to fill each field in sequence. Say "recipient: John Smith. Subject: Q1 Report. Body: [dictate freely]." Embr Voice slots each piece into the right field.
 
 **Why this is novel:** Dragon has form-filling macros but only for specific apps. This is a universal, voice-native form-filling system for any application.[^26]
 
@@ -432,7 +432,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ***
 
-### 4.13 Kaira Changelog — Personal Dictation Analytics
+### 4.13 Embr Voice Changelog — Personal Dictation Analytics
 
 **What it is:** A weekly summary: words dictated, time saved (vs. average typing speed), most-used commands, accuracy improvement over time, top corrected words. Purely local, private.
 
@@ -444,9 +444,9 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ***
 
-### 4.14 Kaira Companion iOS/Android App (BYOD Microphone)
+### 4.14 Embr Voice Companion iOS/Android App (BYOD Microphone)
 
-**What it is:** A minimal companion mobile app that acts as a high-quality wireless microphone for Kaira on desktop. Phone captures audio with its superior mic hardware; streams over local Wi-Fi to the desktop Kaira process; desktop handles all processing.
+**What it is:** A minimal companion mobile app that acts as a high-quality wireless microphone for Embr Voice on desktop. Phone captures audio with its superior mic hardware; streams over local Wi-Fi to the desktop Embr Voice process; desktop handles all processing.
 
 **Why this is novel:** Mobile apps for Wispr Flow are full standalone products. No tool uses the phone purely as a wireless microphone while keeping all intelligence on the desktop.[^3]
 
@@ -456,9 +456,9 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ***
 
-### 4.15 Kaira Modes Marketplace (Community Prompts)
+### 4.15 Embr Voice Modes Marketplace (Community Prompts)
 
-**What it is:** An open repository (GitHub) where users share and download custom Kaira "modes" — pre-configured system prompts for specific workflows (legal brief writing, medical SOAP notes, creative fiction, tweet threads, code review comments). One-click install.
+**What it is:** An open repository (GitHub) where users share and download custom Embr Voice "modes" — pre-configured system prompts for specific workflows (legal brief writing, medical SOAP notes, creative fiction, tweet threads, code review comments). One-click install.
 
 **Why this is novel:** SuperWhisper has custom modes but they're personal and not shared. No tool has a community-driven prompt marketplace for dictation.[^17]
 
@@ -470,7 +470,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.16 Clipboard-Aware Dictation ("Reply to This")
 
-**What it is:** Press the Kaira hotkey while text is selected (email thread, Slack message, document paragraph). Kaira reads the clipboard/selected text as context and generates a reply or continuation — not just raw transcription, but context-informed dictation.
+**What it is:** Press the Embr Voice hotkey while text is selected (email thread, Slack message, document paragraph). Embr Voice reads the clipboard/selected text as context and generates a reply or continuation — not just raw transcription, but context-informed dictation.
 
 **Why this is novel:** Wispr Flow reads screen context but it's always-on and cloud-sent. This is on-demand, explicit, and privacy-preserving.[^5]
 
@@ -482,7 +482,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.17 Voice-Controlled Git Commits
 
-**What it is:** A developer-specific mode: say "commit: fixed the null pointer exception in the auth module, closes issue 47" → Kaira formats a conventional commit message and runs `git commit -m "..."` in the current directory.
+**What it is:** A developer-specific mode: say "commit: fixed the null pointer exception in the auth module, closes issue 47" → Embr Voice formats a conventional commit message and runs `git commit -m "..."` in the current directory.
 
 **Why this is novel:** Talon has git commands but requires scripting. No tool offers natural language → formatted git commit via voice.[^67]
 
@@ -494,7 +494,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ### 4.18 Dictation Confidence Scoring + Auto-Retry
 
-**What it is:** Whisper returns segment-level `no_speech_prob` and `avg_logprob` confidence scores. Kaira can flag low-confidence segments visually in the overlay ("I wasn't sure about this part") and offer one-tap re-dictation of just that segment.
+**What it is:** Whisper returns segment-level `no_speech_prob` and `avg_logprob` confidence scores. Embr Voice can flag low-confidence segments visually in the overlay ("I wasn't sure about this part") and offer one-tap re-dictation of just that segment.
 
 **Why this is novel:** No consumer dictation tool exposes transcription confidence to the user. This is transparency plus efficiency.
 
@@ -504,9 +504,9 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ***
 
-### 4.19 Kaira for Email — Thread Intelligence
+### 4.19 Embr Voice for Email — Thread Intelligence
 
-**What it is:** When Kaira detects Gmail, Outlook, or Apple Mail is active, it offers to read the email thread (via OCR or clipboard) and pre-loads context. Your dictated reply is auto-formatted as a proper email reply — greeting, body, sign-off — and auto-fills To/Subject from the thread.
+**What it is:** When Embr Voice detects Gmail, Outlook, or Apple Mail is active, it offers to read the email thread (via OCR or clipboard) and pre-loads context. Your dictated reply is auto-formatted as a proper email reply — greeting, body, sign-off — and auto-fills To/Subject from the thread.
 
 **Why this is novel:** No dictation tool integrates with email context. Calendar/contact integration is a claimed feature of enterprise Dragon but not free tools.
 
@@ -516,7 +516,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ***
 
-### 4.20 Kaira Accessibility Mode — Low Latency, Zero Cleanup
+### 4.20 Embr Voice Accessibility Mode — Low Latency, Zero Cleanup
 
 **What it is:** A dedicated accessibility mode for users with motor disabilities, RSI, or ALS. Optimized for maximum responsiveness — uses the smallest Whisper model locally (whisper-tiny, 74ms latency), no LLM cleanup, immediate text injection. Every keystroke saved matters when typing is physically painful.
 
@@ -530,7 +530,7 @@ The following 20 ideas represent features that would make Kaira genuinely novel 
 
 ## Competitive Positioning Summary
 
-Kaira's strongest competitive angle is: **the only free, open-source voice dictation tool that matches every paid AI cleanup feature, adds review/diff transparency, works fully offline, respects your privacy, and runs on Windows natively.**
+Embr Voice's strongest competitive angle is: **the only free, open-source voice dictation tool that matches every paid AI cleanup feature, adds review/diff transparency, works fully offline, respects your privacy, and runs on Windows natively.**
 
 The $8–$15/month tools charge for:
 1. Command mode → LLM prompt, $0 to implement[^1]
@@ -538,7 +538,7 @@ The $8–$15/month tools charge for:
 3. App context awareness → `win32gui`, $0[^5]
 4. Custom vocabulary → `whisper prompt` parameter, $0
 
-The features that would make Kaira *better* than paid tools — not just cheaper:
+The features that would make Embr Voice *better* than paid tools — not just cheaper:
 - Review mode (no tool has it)
 - Local LLM offline (no consumer tool combines transcription + cleanup locally)
 - Style learning (superficial in paid tools)
@@ -546,7 +546,7 @@ The features that would make Kaira *better* than paid tools — not just cheaper
 - Community modes marketplace
 - Accessibility mode with confidence scoring
 
-The dictation market in 2026 charges a subscription tax for what is essentially a system-level hotkey, a Whisper API call, and a GPT prompt. Kaira's open-source architecture eliminates that tax entirely — and the roadmap above turns the cost advantage into a genuine feature advantage.
+The dictation market in 2026 charges a subscription tax for what is essentially a system-level hotkey, a Whisper API call, and a GPT prompt. Embr Voice's open-source architecture eliminates that tax entirely — and the roadmap above turns the cost advantage into a genuine feature advantage.
 
 ---
 

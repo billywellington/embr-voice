@@ -30,7 +30,7 @@ Settings → Privacy → **Pause when screen-sharing detected**. Embr detects wh
 
 ## Quit Embr completely
 
-Right-click tray icon → **Quit**. Removes the tray icon and terminates the process. Your API key stays in Credential Manager; relaunching `Embr.exe` picks up right where you left off.
+Right-click tray icon → **Quit**. Removes the tray icon and terminates the process. Your API key stays in Credential Manager; relaunching `Embr Voice.exe` picks up right where you left off.
 
 ## Why pause instead of just quit?
 

@@ -46,7 +46,7 @@ Partial support. Tested on Windows 10 22H2 — the tray icon, hotkey, dictation 
 
 ### Does Embr work on Mac or Linux?
 
-Not yet. v1.2 is Windows-only. Mac support is planned for v1.5 (Q3 2026 estimate). Linux is community-maintained if someone steps up.
+Not yet. v1.2 is Windows-only. Mac support is planned. There is no confirmed release date. Linux is community-maintained if someone steps up.
 
 ### Does Embr work on ARM / Copilot+ PCs?
 

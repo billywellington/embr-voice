@@ -2,7 +2,7 @@
 
 Open via: tray icon → **Settings**.
 
-All settings persist to `%APPDATA%\Embr\settings.json`.
+All settings persist to `%APPDATA%\Embr Voice\settings.json`.
 
 ## Dictation
 
@@ -46,7 +46,7 @@ If the bars don't move when you speak, you have the wrong input device selected.
 | Setting | Default | Notes |
 |---|---|---|
 | Pause when screen-sharing detected | Off | Detects Teams / Zoom / Meet / Discord active share |
-| Save transcription history | Off | If on, the last 100 dictations are saved to `%APPDATA%\Embr\history.json` (never uploaded) |
+| Save transcription history | Off | If on, the last 100 dictations are saved to `%APPDATA%\Embr Voice\history.json` (never uploaded) |
 | Telemetry | Off | Embr ships with zero telemetry. Ever. This toggle is reserved for v1.3+ opt-in anonymised usage stats; v1.2 does nothing |
 
 ## Advanced
@@ -56,6 +56,6 @@ If the bars don't move when you speak, you have the wrong input device selected.
 | API endpoint | `https://api.openai.com/v1` | Change to a self-hosted OpenAI-compatible endpoint (e.g. Azure OpenAI, Ollama with whisper-server) |
 | HTTP timeout | 30s | Raise if you're on a slow connection |
 | Log level | Info | Debug is verbose; use when filing a bug |
-| Open logs folder | Button | Opens `%APPDATA%\Embr\logs\` in Explorer |
+| Open logs folder | Button | Opens `%APPDATA%\Embr Voice\logs\` in Explorer |
 | Reset all settings | Button | Clears `settings.json` and runs the first-run wizard again (keeps your API key) |
 

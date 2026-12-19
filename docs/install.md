@@ -11,9 +11,9 @@ Embr Voice is a single `.exe` for Windows 11. No installer, no admin rights, no 
 
 ## Download
 
-Go to the **[latest release](https://github.com/billywellington/embr-voice/releases/latest)** and grab `Embr-v1.2.0.zip`.
+Go to the **[latest release](https://github.com/billywellington/embr-voice/releases/latest)** and download the Windows ZIP if available.
 
-Unzip anywhere. Double-click `Embr.exe` inside the extracted `Embr/` folder.
+Unzip anywhere. Double-click `Embr Voice.exe` inside the extracted `Embr Voice/` folder.
 
 !!! tip "Put it somewhere permanent"
     Don't unzip into `Downloads/` and leave it there — when you empty Downloads, Embr goes with it. A common spot is `C:\Users\<you>\Tools\Embr\`.
@@ -40,9 +40,9 @@ Open the tray icon → Settings → **Start with Windows** toggle. This adds a l
 Embr doesn't write to the registry, `ProgramFiles`, or anywhere else outside its own folder (with two exceptions, see below). To uninstall:
 
 1. Right-click the tray icon → Quit
-2. Delete the `Embr/` folder
+2. Delete the `Embr Voice/` folder
 3. Optional cleanup:
-    - `%APPDATA%\Embr\` — settings.json and logs
+    - `%APPDATA%\Embr Voice\` — settings.json and logs
     - Windows Credential Manager → `generic credential` named `Embr-OpenAI-Key`
     - HKCU\Software\Classes\AppUserModelId\Intellium.EmbrVoice.Dictation.3 (taskbar icon association)
 

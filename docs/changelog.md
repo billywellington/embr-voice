@@ -51,7 +51,7 @@ Reliability sprint.
 
 ## v1.0.0 — 2026-02
 
-First public release under the Embr Voice name (previously Kaira, previously Voxly).
+First public release under the Embr Voice name.
 
 **Added**
 

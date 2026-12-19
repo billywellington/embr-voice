@@ -6,7 +6,7 @@ Click into any text field in any Windows app. Tap `Ctrl` + `Win`. Speak. Tap `Ct
 
 ## Step-by-step
 
-1. **Make sure Embr is running.** Look for the orange waveform mark in your system tray (bottom-right of the taskbar, possibly hidden behind the `⌄` chevron). If you don't see it, double-click `Embr.exe` again.
+1. **Make sure Embr is running.** Look for the orange waveform mark in your system tray (bottom-right of the taskbar, possibly hidden behind the `⌄` chevron). If you don't see it, double-click `Embr Voice.exe` again.
 2. **Click where you want to dictate.** A browser search box. A Slack message. A Notepad window. Anywhere that accepts typed text.
 3. **Tap `Ctrl` + `Win` once.** The tray icon pulses to tell you Embr is listening. A small subtle overlay may appear to indicate recording.
 4. **Speak naturally.** Don't over-enunciate. Don't pause awkwardly. Punctuate if you want ("…new paragraph, then period").
@@ -34,7 +34,7 @@ Tap is the default because most users prefer not to hold a key for a long dictat
 
 ## Where it doesn't work
 
-- **Elevated / admin windows** — Windows security forbids a non-elevated app from sending keystrokes to admin windows. If you need Embr to type into an elevated window (Task Manager, Registry Editor), right-click `Embr.exe` → Run as administrator.
+- **Elevated / admin windows** — Windows security forbids a non-elevated app from sending keystrokes to admin windows. If you need Embr to type into an elevated window (Task Manager, Registry Editor), right-click `Embr Voice.exe` → Run as administrator.
 - **Password fields** — by design. Embr detects password fields and skips them.
 - **Some games / DirectInput apps** — Embr uses `SendInput` which bypasses most games but some anti-cheat-protected games block injected keystrokes.
 

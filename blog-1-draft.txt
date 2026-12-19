@@ -19,7 +19,7 @@ So, I decided to build my own.
 
 What I Built
 
-Kaira is a free, open-source voice dictation tool for Windows. It does exactly what Wispr Flow, Aqua Voice and Dragon does:
+Embr Voice is a free, open-source voice dictation tool for Windows. It does exactly what Wispr Flow, Aqua Voice and Dragon does:
 
 - Press Ctrl+Win to start recording
 - Speak naturally
@@ -40,15 +40,15 @@ Here's what voice dictation actually costs:
 Wispr Flow Pro: $15/month (or $12/month if you pay annually)
 Aqua Voice Pro: $10/month (or $8/month annually)
 Dragon Anywhere: $15/month (cloud) or $699 one-time (desktop)
-Kaira: whatever you spend on the Whisper API
+Embr Voice: whatever you spend on the Whisper API
 
-And here's what Kaira costs depending on how much you use it:
+And here's what Embr Voice costs depending on how much you use it:
 
 Casual use (a few minutes/day): about $0.10/month
 Regular use (10 minutes/day): about $1.80/month
 Heavy use (30 minutes/day): about $5.00/month
 
-Even at heavy daily use, Kaira could costs less than half of the cheapest subscription alternative. At casual use, it's basically free.
+Even at heavy daily use, Embr Voice could cost less than half of the cheapest subscription alternative. At casual use, it's basically free.
 
 
 The Hardest Part Wasn't the AI
@@ -70,25 +70,23 @@ That debugging journey is a story on its own, and I'll write it up in a follow-u
 
 Try It
 
-Kaira is open source under the MIT license. You can get it in two ways:
+Embr Voice is open source under the MIT license. You can get it in two ways:
 
 For developers:
-git clone https://github.com/billywellington/kaira.git
-cd kaira
+git clone https://github.com/billywellington/embr-voice.git
+cd embr-voice
 pip install -r requirements.txt
-cp .env.example .env
-(add your OpenAI API key to .env)
-python voice_dictation.py
+python embr_voice.py
 
 For everyone else:
-Download kaira.exe from the Releases page (https://github.com/billywellington/kaira/releases), create a .env file with your API key next to it, and double-click.
+Download Embr Voice.exe from the Releases page (https://github.com/billywellington/embr-voice/releases), create a .env file with your API key next to it, and double-click.
 
 Setup takes about two minutes.
 
 
 What's Next
 
-Kaira works on Windows right now. Here's what's coming:
+Embr Voice works on Windows right now. Here's what's coming:
 
 - Mac and Linux support (the backend is already cross-platform, just the overlay needs platform-specific fixes)
 - Offline mode using a local Whisper model (no API key needed)
@@ -103,4 +101,4 @@ I'm also writing a series of posts breaking down the technical challenges:
 
 If you're paying for voice dictation, you don't have to. Star the repo, try it out, and open an issue if something breaks.
 
-GitHub: https://github.com/billywellington/kaira
+GitHub: https://github.com/billywellington/embr-voice

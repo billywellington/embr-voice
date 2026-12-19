@@ -92,10 +92,10 @@ markdown_extensions:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/embr-voice/embr
+      link: https://github.com/billywellington/embr-voice
       name: GitHub
     - icon: fontawesome/solid/message
-      link: https://github.com/embr-voice/embr/discussions
+      link: https://github.com/billywellington/embr-voice/discussions
       name: GitHub Discussions
 
 copyright: Copyright &copy; 2026 Embr Voice

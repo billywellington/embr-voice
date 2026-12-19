@@ -1,5 +1,5 @@
 """
-Kaira -- Voice Dictation Tool
+Embr Voice -- Voice Dictation Tool
 =============================
 Personal voice-to-text tool for Billy Wellington.
 
@@ -82,14 +82,19 @@ except ImportError:
 
 # --- Paths ---
 # Code lives in SCRIPT_DIR (may be read-only when installed). User-writable
-# state (logs, audio, lock) lives under %APPDATA%\Kaira so Kaira works when
+# state (logs, audio, lock) lives under %APPDATA%\Embr Voice so Embr Voice works when
 # installed to Program Files, a PyInstaller onefile, or any read-only location.
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 APPDATA_DIR = os.environ.get("APPDATA") or os.path.expanduser("~/AppData/Roaming")
-DATA_DIR = os.path.join(APPDATA_DIR, "Kaira")
+DATA_DIR = os.path.join(APPDATA_DIR, "Embr Voice")
+# Preserve absolute paths in pending recordings and share the old instance lock.
+LEGACY_NAME = "Kaira"
+legacy_dir = os.path.join(APPDATA_DIR, LEGACY_NAME)
+if not os.path.exists(DATA_DIR) and os.path.isdir(legacy_dir):
+    DATA_DIR = legacy_dir
 LOG_DIR = os.path.join(DATA_DIR, "logs")
 AUDIO_DIR = os.path.join(LOG_DIR, "audio")
-LOCK_PATH = os.path.join(DATA_DIR, "kaira.lock")
+LOCK_PATH = os.path.join(DATA_DIR, LEGACY_NAME.lower() + ".lock" if DATA_DIR == legacy_dir else "embr_voice.lock")
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(LOG_DIR, exist_ok=True)
 os.makedirs(AUDIO_DIR, exist_ok=True)
@@ -117,7 +122,7 @@ LOCAL_MODEL_CPU_THREADS = 4        # avoids OpenBLAS/Qt threadpool conflicts
 #   Layer 1 — RMS energy pre-gate: rejects true silence in 0.1ms
 #   Layer 2 — Silero VAD: rejects near-silence / ambient noise in <5ms
 #   Layer 3 — Hallucination phrase filter: catches anything that slips through
-# Research brief: "Kaira v1.2 — Silero VAD False-Negative Risk Analysis..."
+# Research brief: "Embr Voice v1.2 — Silero VAD False-Negative Risk Analysis..."
 VAD_DEFAULTS = {
     "enabled":            True,
     "threshold":          0.30,   # peak-score threshold for Silero
@@ -154,7 +159,7 @@ HALLUCINATION_PHRASES = {
 }
 
 # --- Hotkey config ---
-# Kaira uses Option D (hybrid): hold-to-talk actions (dictation, command_mode)
+# Embr Voice uses Option D (hybrid): hold-to-talk actions (dictation, command_mode)
 # are modifier-only combos; fire-once actions (quit) are standard combos.
 # See research brief: "Recommendation_ __Option D — Hybrid__.md"
 
@@ -301,7 +306,7 @@ def save_settings(cfg):
 
 
 # --- Pending-transcriptions journal (v1.2) ---
-# When Kaira records audio to disk but the Whisper API call fails, we track
+# When Embr Voice records audio to disk but the Whisper API call fails, we track
 # it in pending_transcriptions.json. Entries move through three states:
 #   pending         — registered, not yet attempted (or first attempt in flight)
 #   retry_scheduled — had 1-2 failed attempts, still eligible for retry
@@ -309,7 +314,7 @@ def save_settings(cfg):
 #                    to the user in "Failed recordings" but NOT re-prompted
 #                    on every launch. Breaks the infinite-loop defect where
 #                    the same poisoned file was retried forever.
-# Research: research/Kaira v1.3 Research Recommendations.md §"Persistent
+# Research: research/Embr Voice v1.3 Research Recommendations.md §"Persistent
 # queue and retry exhaustion".
 JOURNAL_MAX_AGE_DAYS = 7             # pending entries pruned after 7 days
 JOURNAL_DEAD_LETTER_THRESHOLD = 3    # counted failures before dead-letter
@@ -628,11 +633,11 @@ logging.basicConfig(
     datefmt="%H:%M:%S",
     handlers=_handlers,
 )
-log = logging.getLogger("kaira")
+log = logging.getLogger("embr_voice")
 
 # --- Load API key ---
 # --- API key sources (priority: env var → .env → Windows Credential Manager) ---
-KEYRING_SERVICE = "Kaira"
+KEYRING_SERVICE = "Embr Voice"
 KEYRING_USERNAME = "openai_api_key"
 
 load_dotenv(os.path.join(SCRIPT_DIR, ".env"))
@@ -645,6 +650,8 @@ def _load_api_key_silent():
         return key
     try:
         key = keyring.get_password(KEYRING_SERVICE, KEYRING_USERNAME)
+        if not key:
+            key = keyring.get_password(LEGACY_NAME, KEYRING_USERNAME)
         if key:
             return key
     except Exception as e:
@@ -658,7 +665,7 @@ class ApiKeyDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Kaira — OpenAI API Key Required")
+        self.setWindowTitle("Embr Voice — OpenAI API Key Required")
         self.setModal(True)
         self.setMinimumWidth(520)
         self.setMaximumWidth(520)
@@ -668,12 +675,12 @@ class ApiKeyDialog(QDialog):
         lay.setContentsMargins(24, 24, 24, 20)
         lay.setSpacing(14)
 
-        title = QLabel("Welcome to Kaira")
+        title = QLabel("Welcome to Embr Voice")
         title.setStyleSheet("font-size: 16pt; font-weight: 600;")
         lay.addWidget(title)
 
         body = QLabel(
-            "Kaira transcribes your speech using OpenAI's Whisper API. "
+            "Embr Voice transcribes your speech using OpenAI's Whisper API. "
             "You need your own OpenAI API key. Typical cost is around $0.10 / month "
             "for regular dictation use.<br><br>"
             "Get a key at: "
@@ -729,9 +736,9 @@ class ApiKeyDialog(QDialog):
 
 
 def _make_tray_icon(paused: bool = False) -> "QIcon":
-    """Draw the Kaira waveform-bars tray icon programmatically. No image
+    """Draw the Embr Voice waveform-bars tray icon programmatically. No image
     file dependency. Renders cleanly at 16px and 32px. When paused, bars
-    are greyed and desaturated so users can see at a glance Kaira is off."""
+    are greyed and desaturated so users can see at a glance Embr Voice is off."""
     size = 32
     pm = QPixmap(size, size)
     pm.fill(QColor(0, 0, 0, 0))  # transparent
@@ -754,13 +761,13 @@ def _make_tray_icon(paused: bool = False) -> "QIcon":
     return QIcon(pm)
 
 
-def pause_kaira():
+def pause_embr_voice():
     """Release ALL functional resources while keeping the process alive:
     unregister hotkeys, stop defense timers, hide overlay, stop any active
     recording. Tray icon goes grey. User can Resume from the tray."""
     if getattr(main, "_paused", False):
         return
-    log.info("[PAUSE] Pausing Kaira...")
+    log.info("[PAUSE] Pausing Embr Voice...")
     widget = getattr(main, "_widget", None)
     app    = getattr(main, "_app", None)
     filt   = getattr(main, "_hotkey_filter", None)
@@ -806,7 +813,7 @@ def pause_kaira():
     if tray is not None:
         try:
             tray.setIcon(_make_tray_icon(paused=True))
-            tray.setToolTip("Kaira — paused (click tray to resume)")
+            tray.setToolTip("Embr Voice — paused (click tray to resume)")
         except Exception:
             pass
     _refresh_tray_menu(paused=True)
@@ -816,15 +823,15 @@ def pause_kaira():
     cfg["paused"] = True
     save_settings(cfg)
     main._paused = True
-    log.info("[PAUSE] Kaira paused — hotkeys released, overlay hidden")
+    log.info("[PAUSE] Embr Voice paused — hotkeys released, overlay hidden")
 
 
-def resume_kaira():
+def resume_embr_voice():
     """Re-acquire all functional resources: re-register hotkeys, restart
-    defense timers, show overlay. Inverse of pause_kaira()."""
+    defense timers, show overlay. Inverse of pause_embr_voice()."""
     if not getattr(main, "_paused", False):
         return
-    log.info("[RESUME] Resuming Kaira...")
+    log.info("[RESUME] Resuming Embr Voice...")
     widget = getattr(main, "_widget", None)
     app    = getattr(main, "_app", None)
     tray   = getattr(main, "_tray", None)
@@ -858,7 +865,7 @@ def resume_kaira():
         try:
             tray.setIcon(_make_tray_icon(paused=False))
             dic = load_settings()["hotkeys"]["dictation"]
-            tray.setToolTip(f"Kaira — voice dictation ({format_hotkey(dic, include_mode=True)})")
+            tray.setToolTip(f"Embr Voice — voice dictation ({format_hotkey(dic, include_mode=True)})")
         except Exception:
             pass
     _refresh_tray_menu(paused=False)
@@ -868,7 +875,7 @@ def resume_kaira():
     cfg["paused"] = False
     save_settings(cfg)
     main._paused = False
-    log.info("[RESUME] Kaira resumed")
+    log.info("[RESUME] Embr Voice resumed")
 
 
 def _refresh_tray_menu(paused: bool):
@@ -944,8 +951,8 @@ def _offer_startup_retries(widget, tray):
 
     tray.messageClicked.connect(_on_startup_toast_clicked)
     tray.showMessage(
-        f"Kaira — {len(pending)} unsent recording(s)",
-        "Kaira found recordings from a previous session that weren't "
+        f"Embr Voice — {len(pending)} unsent recording(s)",
+        "Embr Voice found recordings from a previous session that weren't "
         "transcribed. Click this notification to retry them now.",
         QSystemTrayIcon.MessageIcon.Information,
         15000,
@@ -961,7 +968,7 @@ class FailedRecordingsDialog(QDialog):
     def __init__(self, widget, parent=None):
         super().__init__(parent)
         self._widget = widget
-        self.setWindowTitle("Kaira — Failed recordings")
+        self.setWindowTitle("Embr Voice — Failed recordings")
         self.setMinimumWidth(620)
         self.setMinimumHeight(340)
         self._build_ui()
@@ -1072,7 +1079,7 @@ class FailedRecordingsDialog(QDialog):
 
     def _on_retry(self, wav_path: str):
         if not wav_path or not os.path.exists(wav_path):
-            QMessageBox.warning(self, "Kaira",
+            QMessageBox.warning(self, "Embr Voice",
                                 "The audio file is no longer on disk. "
                                 "Removing this entry.")
             journal_remove(wav_path)
@@ -1087,7 +1094,7 @@ class FailedRecordingsDialog(QDialog):
 
     def _on_reveal(self, wav_path: str):
         if not wav_path or not os.path.exists(wav_path):
-            QMessageBox.warning(self, "Kaira", "The file is no longer on disk.")
+            QMessageBox.warning(self, "Embr Voice", "The file is no longer on disk.")
             return
         try:
             # Open Explorer with the file selected.
@@ -1097,7 +1104,7 @@ class FailedRecordingsDialog(QDialog):
 
     def _on_delete(self, wav_path: str):
         if QMessageBox.question(
-            self, "Kaira — Delete recording",
+            self, "Embr Voice — Delete recording",
             f"Delete {os.path.basename(wav_path)} and its journal entry?\n\n"
             "The WAV file will be removed from disk.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -1113,9 +1120,9 @@ class FailedRecordingsDialog(QDialog):
         self._refresh()
 
 
-def _restart_kaira_now():
-    """Relaunch Kaira: release the single-instance lock, spawn a fresh
-    detached process, then os._exit. Called from tray > Restart Kaira and
+def _restart_embr_voice_now():
+    """Relaunch Embr Voice: release the single-instance lock, spawn a fresh
+    detached process, then os._exit. Called from tray > Restart Embr Voice and
     from Preferences > Save > Restart Now."""
     lock = getattr(main, "_lock", None)
     if lock is not None and hasattr(lock, "fileno") and msvcrt is not None:
@@ -1140,9 +1147,9 @@ def _restart_kaira_now():
             close_fds=True,
             cwd=SCRIPT_DIR,
         )
-        log.info(f"[RESTART] Spawned new Kaira: {args}")
+        log.info(f"[RESTART] Spawned new Embr Voice: {args}")
     except Exception as e:
-        log.error(f"[RESTART] Failed to spawn new Kaira: {e}")
+        log.error(f"[RESTART] Failed to spawn new Embr Voice: {e}")
         return
     os._exit(0)
 
@@ -1158,12 +1165,12 @@ def _setup_tray(app, widget, hotkey_filter=None, start_paused: bool = False):
     tray = QSystemTrayIcon(_make_tray_icon(paused=start_paused), parent=app)
     try:
         if start_paused:
-            tray.setToolTip("Kaira — paused (click tray to resume)")
+            tray.setToolTip("Embr Voice — paused (click tray to resume)")
         else:
             cfg = load_settings()["hotkeys"]["dictation"]
-            tray.setToolTip(f"Kaira — voice dictation ({format_hotkey(cfg, include_mode=True)})")
+            tray.setToolTip(f"Embr Voice — voice dictation ({format_hotkey(cfg, include_mode=True)})")
     except Exception:
-        tray.setToolTip("Kaira — voice dictation")
+        tray.setToolTip("Embr Voice — voice dictation")
 
     menu = QMenu(widget)
 
@@ -1178,8 +1185,8 @@ def _setup_tray(app, widget, hotkey_filter=None, start_paused: bool = False):
         filt = getattr(main, "_hotkey_filter", None)
         if filt is None:
             QMessageBox.information(
-                widget, "Kaira — Resume first",
-                "Kaira is paused. Resume it before opening Preferences."
+                widget, "Embr Voice — Resume first",
+                "Embr Voice is paused. Resume it before opening Preferences."
             )
             return
         log.info("[TRAY] Opening Preferences dialog")
@@ -1194,30 +1201,30 @@ def _setup_tray(app, widget, hotkey_filter=None, start_paused: bool = False):
         dlg.raise_()
         dlg.activateWindow()
 
-    def _restart_kaira():
+    def _restart_embr_voice():
         log.info("[TRAY] Restart requested")
-        _restart_kaira_now()
+        _restart_embr_voice_now()
 
     def _quit():
         log.info("[TRAY] Quit from tray menu")
         os._exit(0)
 
     def _toggle_startup_on_login(checked: bool):
-        """Called when the user toggles the 'Start Kaira at Windows sign-in'
+        """Called when the user toggles the 'Start Embr Voice at Windows sign-in'
         checkbox. Writes or removes the HKCU Run registry entry. Never
         auto-re-enables — if the user unchecks, stays unchecked."""
         ok = enable_startup_on_login() if checked else disable_startup_on_login()
         if not ok:
             QMessageBox.warning(
-                widget, "Kaira — couldn't update startup setting",
-                "Kaira couldn't write to the Windows registry. "
+                widget, "Embr Voice — couldn't update startup setting",
+                "Embr Voice couldn't write to the Windows registry. "
                 "Check the log folder for details."
             )
             startup_action.setChecked(is_startup_on_login_enabled())
 
     # Create the Pause/Resume actions explicitly so we can toggle visibility.
-    pause_action  = menu.addAction("Pause Kaira",  pause_kaira)
-    resume_action = menu.addAction("Resume Kaira", resume_kaira)
+    pause_action  = menu.addAction("Pause Embr Voice",  pause_embr_voice)
+    resume_action = menu.addAction("Resume Embr Voice", resume_embr_voice)
     pause_action.setVisible(not start_paused)
     resume_action.setVisible(start_paused)
     tray._pause_action  = pause_action
@@ -1254,14 +1261,14 @@ def _setup_tray(app, widget, hotkey_filter=None, start_paused: bool = False):
     menu.addSeparator()
     menu.addAction("Preferences...", _open_preferences)
     startup_action = menu.addAction(
-        "Start Kaira at Windows sign-in", _toggle_startup_on_login
+        "Start Embr Voice at Windows sign-in", _toggle_startup_on_login
     )
     startup_action.setCheckable(True)
     startup_action.setChecked(is_startup_on_login_enabled())
     menu.addAction("Open log folder", _open_logs)
     menu.addSeparator()
-    menu.addAction("Restart Kaira", _restart_kaira)
-    menu.addAction("Quit Kaira", _quit)
+    menu.addAction("Restart Embr Voice", _restart_embr_voice)
+    menu.addAction("Quit Embr Voice", _quit)
 
     def _on_activate(reason):
         log.info(f"[TRAY] activated reason={reason}")
@@ -1286,7 +1293,7 @@ def _setup_tray(app, widget, hotkey_filter=None, start_paused: bool = False):
     def _on_no_speech(reason: str):
         log.info(f"[TRAY] Showing 'no speech' toast (reason={reason})")
         tray.showMessage(
-            "Kaira — No speech detected",
+            "Embr Voice — No speech detected",
             "Your recording didn't contain any speech, so nothing was "
             "sent for transcription. Press the hotkey and speak, or "
             "disable the silence filter in Preferences.",
@@ -1300,7 +1307,7 @@ def _setup_tray(app, widget, hotkey_filter=None, start_paused: bool = False):
         tray.showMessage(
             "OpenAI is unavailable",
             "Your recording is saved. Click this notification to retry "
-            "when OpenAI is back. Kaira will also offer to retry on next launch.",
+            "when OpenAI is back. Embr Voice will also offer to retry on next launch.",
             QSystemTrayIcon.MessageIcon.Warning,
             15000,  # 15 seconds visible
         )
@@ -1316,8 +1323,8 @@ def _setup_tray(app, widget, hotkey_filter=None, start_paused: bool = False):
     def _on_fell_back_to_local():
         log.info("[TRAY] Showing 'used local fallback' toast")
         tray.showMessage(
-            "Kaira — used local fallback",
-            "Cloud Whisper was unavailable, so Kaira transcribed locally "
+            "Embr Voice — used local fallback",
+            "Cloud Whisper was unavailable, so Embr Voice transcribed locally "
             "on your CPU. Your text is pasted. Accuracy may differ slightly "
             "from the cloud model.",
             QSystemTrayIcon.MessageIcon.Information,
@@ -1346,9 +1353,9 @@ def _check_microphone_or_prompt():
     except Exception as e:
         log.error(f"[MIC] No input device found: {e}")
         QMessageBox.critical(
-            None, "Kaira — No Microphone Found",
-            "Kaira couldn't find any microphone on this system.\n\n"
-            "Make sure a microphone is connected, then restart Kaira.",
+            None, "Embr Voice — No Microphone Found",
+            "Embr Voice couldn't find any microphone on this system.\n\n"
+            "Make sure a microphone is connected, then restart Embr Voice.",
         )
         return None
 
@@ -1361,16 +1368,16 @@ def _check_microphone_or_prompt():
     except Exception as e:
         log.error(f"[MIC] Mic found ('{mic_name}') but stream failed: {e}")
         box = QMessageBox()
-        box.setWindowTitle("Kaira — Microphone Access Blocked")
+        box.setWindowTitle("Embr Voice — Microphone Access Blocked")
         box.setIcon(QMessageBox.Icon.Warning)
-        box.setText("Kaira found a microphone but Windows blocked access to it.")
+        box.setText("Embr Voice found a microphone but Windows blocked access to it.")
         box.setInformativeText(
             "This is usually because Windows Privacy settings have desktop "
             "microphone access turned off.\n\n"
             "Click 'Open Settings' below — then turn ON:\n"
             "  • 'Microphone access'\n"
             "  • 'Let desktop apps access your microphone'\n\n"
-            "Then close and reopen Kaira."
+            "Then close and reopen Embr Voice."
         )
         open_btn = box.addButton("Open Settings", QMessageBox.ButtonRole.AcceptRole)
         box.addButton("Quit", QMessageBox.ButtonRole.RejectRole)
@@ -1388,7 +1395,7 @@ def _check_microphone_or_prompt():
 
 def _startup_registry_command() -> str:
     """Build the command string Windows should run at user login to start
-    Kaira. Uses the start-silent.vbs launcher if it exists (preferred — runs
+    Embr Voice. Uses the start-silent.vbs launcher if it exists (preferred — runs
     pythonw.exe via Windows Script Host so no console flashes), otherwise
     falls back to the current interpreter + script path. Handles PyInstaller
     --onefile (sys.frozen) cleanly."""
@@ -1399,21 +1406,26 @@ def _startup_registry_command() -> str:
         # wscript.exe runs .vbs scripts without a console window
         return f'wscript.exe "{vbs_launcher}"'
     # Fallback: direct pythonw.exe with the main script
-    script = os.path.join(SCRIPT_DIR, "kaira.py")
+    script = os.path.join(SCRIPT_DIR, "embr_voice.py")
     return f'"{sys.executable}" "{script}"'
 
 
 STARTUP_REGISTRY_KEY   = r"Software\Microsoft\Windows\CurrentVersion\Run"
-STARTUP_REGISTRY_VALUE = "Kaira"
+STARTUP_REGISTRY_VALUE = "Embr Voice"
 
 
 def is_startup_on_login_enabled() -> bool:
-    """Return True if Kaira is registered to launch at Windows sign-in."""
+    """Return True if Embr Voice is registered to launch at Windows sign-in."""
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, STARTUP_REGISTRY_KEY, 0,
                             winreg.KEY_READ) as key:
-            value, _ = winreg.QueryValueEx(key, STARTUP_REGISTRY_VALUE)
+            try:
+                value, _ = winreg.QueryValueEx(key, STARTUP_REGISTRY_VALUE)
+            except FileNotFoundError:
+                value, _ = winreg.QueryValueEx(key, LEGACY_NAME)
+                if value:
+                    enable_startup_on_login()
             return bool(value)
     except FileNotFoundError:
         return False
@@ -1422,7 +1434,7 @@ def is_startup_on_login_enabled() -> bool:
 
 
 def enable_startup_on_login() -> bool:
-    """Register Kaira to launch automatically at the next Windows sign-in.
+    """Register Embr Voice to launch automatically at the next Windows sign-in.
     Returns True on success. Writes to HKCU\\...\\Run — user-level only,
     no admin / UAC required."""
     try:
@@ -1432,6 +1444,10 @@ def enable_startup_on_login() -> bool:
                             winreg.KEY_SET_VALUE) as key:
             winreg.SetValueEx(key, STARTUP_REGISTRY_VALUE, 0,
                               winreg.REG_SZ, command)
+            try:
+                winreg.DeleteValue(key, LEGACY_NAME)
+            except FileNotFoundError:
+                pass
         log.info(f"[STARTUP] Enabled startup-on-login: {command}")
         return True
     except Exception as e:
@@ -1440,12 +1456,16 @@ def enable_startup_on_login() -> bool:
 
 
 def disable_startup_on_login() -> bool:
-    """Remove Kaira from Windows sign-in launch list. Returns True on
+    """Remove Embr Voice from Windows sign-in launch list. Returns True on
     success or if already disabled."""
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, STARTUP_REGISTRY_KEY, 0,
                             winreg.KEY_SET_VALUE) as key:
+            try:
+                winreg.DeleteValue(key, LEGACY_NAME)
+            except FileNotFoundError:
+                pass
             try:
                 winreg.DeleteValue(key, STARTUP_REGISTRY_VALUE)
                 log.info("[STARTUP] Disabled startup-on-login")
@@ -1460,9 +1480,9 @@ def disable_startup_on_login() -> bool:
 def _check_sticky_keys_advisory():
     """Check Windows Sticky Keys state. If enabled, log an advisory — Sticky
     Keys auto-disables itself when two keys are pressed together by default,
-    which will trip on every Kaira hotkey activation. The user can turn off
+    which will trip on every Embr Voice hotkey activation. The user can turn off
     that auto-disable in Accessibility settings, or disable Sticky Keys
-    entirely. This is an advisory only — Kaira continues to run normally."""
+    entirely. This is an advisory only — Embr Voice continues to run normally."""
     try:
         # STICKYKEYS struct: cbSize (UINT) + dwFlags (DWORD) = 8 bytes total.
         # SKF_STICKYKEYSON = 0x00000001 — Sticky Keys is active.
@@ -1477,7 +1497,7 @@ def _check_sticky_keys_advisory():
         if ok and (sk.dwFlags & 0x00000001):
             log.warning(
                 "[STICKY-KEYS] Windows Sticky Keys is enabled. Sticky Keys "
-                "will auto-disable itself whenever you press a Kaira hotkey "
+                "will auto-disable itself whenever you press a Embr Voice hotkey "
                 "combo, because its default setting turns Sticky Keys off "
                 "when two keys are pressed together. To avoid that: open "
                 "Windows Settings > Accessibility > Keyboard > Sticky Keys "
@@ -1520,7 +1540,7 @@ def ensure_api_key(app):
 #   - max_retries=0: tenacity is the only retry owner. Without this, the
 #     SDK's built-in 2-retry policy multiplied against tenacity's 3 → up
 #     to 9 attempts per recording.
-# Reference: research/Kaira v1.3 Research Recommendations.md
+# Reference: research/Embr Voice v1.3 Research Recommendations.md
 client = OpenAI(
     api_key=os.getenv("OPENAI_API_KEY") or "sk-placeholder-set-in-main",
     timeout=httpx.Timeout(connect=10.0, write=45.0, read=60.0, pool=10.0),
@@ -1840,7 +1860,7 @@ def _call_whisper_api(audio_path: str) -> str:
 # APITimeoutError, or transient 5xx), we transcribe the same WAV locally
 # using faster-whisper running on CPU. Same Silero VAD gate still runs
 # upstream, same AI cleanup still runs downstream — only the Whisper
-# step swaps out. Model is lazily downloaded to %APPDATA%\Kaira\models\
+# step swaps out. Model is lazily downloaded to %APPDATA%\Embr Voice\models\
 # on first fallback use (~145 MB, ~1-2 min on normal net). Subsequent
 # fallbacks reuse the cached model.
 _fw_model = None                # singleton
@@ -2455,7 +2475,7 @@ def cleanup_text(raw_text):
         return _rule_based_cleanup(raw_text)
 
 
-class KairaWidget(QWidget):
+class EmbrVoiceWidget(QWidget):
     """Floating pill overlay -- transparent, borderless, always-on-top, no taskbar."""
 
     state_changed = pyqtSignal(str)
@@ -3196,7 +3216,7 @@ class KairaWidget(QWidget):
 #
 # Raw Input runs through the Qt event loop via WM_INPUT and is not subject to
 # LowLevelHooksTimeout. Injected keys (SendInput) don't appear in WM_INPUT, so
-# Kaira's own Ctrl+C / Ctrl+V simulation cannot re-trigger hotkeys.
+# Embr Voice's own Ctrl+C / Ctrl+V simulation cannot re-trigger hotkeys.
 
 WM_INPUT         = 0x00FF
 WM_HOTKEY        = 0x0312
@@ -3609,7 +3629,7 @@ class _ModOnlyCapture(QFrame):
 
     def __init__(self, initial_keys, hotkey_filter, parent=None):
         super().__init__(parent)
-        self.setObjectName("KairaCaptureWidget")
+        self.setObjectName("EmbrVoiceCaptureWidget")
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.setFixedHeight(34)
         self.setToolTip(
@@ -3677,7 +3697,7 @@ class _StandardCapture(QFrame):
 
     def __init__(self, initial_mods, initial_key, hotkey_filter, parent=None):
         super().__init__(parent)
-        self.setObjectName("KairaCaptureWidget")
+        self.setObjectName("EmbrVoiceCaptureWidget")
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.setFixedHeight(34)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -3780,7 +3800,7 @@ class PreferencesDialog(QDialog):
 
     def __init__(self, hotkey_filter, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Kaira — Preferences")
+        self.setWindowTitle("Embr Voice — Preferences")
         self.setModal(True)
         self.setMinimumWidth(600)
         self._filter = hotkey_filter
@@ -3789,7 +3809,7 @@ class PreferencesDialog(QDialog):
 
         # Outer layout: QTabWidget (each section = one tab) + pinned button bar.
         # Rationale: research brief "I'm designing the Preferences dialog for
-        # Kaira…" (2026-04-17) found that every mature desktop Preferences
+        # Embr Voice…" (2026-04-17) found that every mature desktop Preferences
         # uses sidebar-or-tabs; for 2 sections a lightweight QTabWidget is the
         # right fit. Long help paragraphs replaced with tooltips + "About"
         # info links — users read only 20-28% of UI text per NN/Group.
@@ -3820,7 +3840,7 @@ class PreferencesDialog(QDialog):
         self._vad_enabled = QCheckBox("Filter silent recordings (recommended)")
         self._vad_enabled.setChecked(bool(vad_state.get("enabled", True)))
         self._vad_enabled.setToolTip(
-            "When enabled, Kaira only sends recordings to OpenAI Whisper "
+            "When enabled, Embr Voice only sends recordings to OpenAI Whisper "
             "if they actually contain speech. Prevents 'Thank you for watching'-"
             "style hallucinations on silent audio. Recommended."
         )
@@ -3849,7 +3869,7 @@ class PreferencesDialog(QDialog):
 
         # Pinned button bar — always visible.
         btn_bar = QFrame()
-        btn_bar.setObjectName("KairaButtonBar")
+        btn_bar.setObjectName("EmbrVoiceButtonBar")
         btn_bar.setFrameShape(QFrame.Shape.NoFrame)
         btns = QHBoxLayout(btn_bar)
         btns.setContentsMargins(16, 10, 16, 14)
@@ -3870,19 +3890,19 @@ class PreferencesDialog(QDialog):
         # One parse instead of 6+ per-widget calls. Type selectors target
         # capture widgets by their objectName set in __init__.
         self.setStyleSheet("""
-            QFrame#KairaCaptureWidget {
+            QFrame#EmbrVoiceCaptureWidget {
                 background-color: #1a1a1a;
                 border: 1px solid #ff9500;
                 border-radius: 4px;
             }
-            QFrame#KairaCaptureWidget QLabel {
+            QFrame#EmbrVoiceCaptureWidget QLabel {
                 color: #ff9500;
                 font-size: 11pt;
                 font-weight: 600;
                 background: transparent;
                 border: none;
             }
-            QFrame#KairaButtonBar {
+            QFrame#EmbrVoiceButtonBar {
                 border-top: 1px solid #dddddd;
             }
         """)
@@ -3993,13 +4013,13 @@ class PreferencesDialog(QDialog):
         lay.addLayout(self._build_hotkey_row("Command mode",
                                              self._command_capture,
                                              self._command_mode))
-        lay.addLayout(self._build_hotkey_row("Quit Kaira",
+        lay.addLayout(self._build_hotkey_row("Quit Embr Voice",
                                              self._quit_capture,
                                              None))
 
         tips_link = self._build_info_link(
             "ⓘ Tips for choosing combos",
-            "Kaira — Tips for choosing combos",
+            "Embr Voice — Tips for choosing combos",
             "• Neither combo can contain all the keys of the other — "
             "e.g. don't use Ctrl+Alt and Ctrl+Shift+Alt together. When you "
             "press the bigger combo you'd briefly trigger the smaller one.\n\n"
@@ -4008,7 +4028,7 @@ class PreferencesDialog(QDialog):
             "Typing). Pick carefully.\n\n"
             "• Dictation and Command mode are hold-to-talk by default. "
             "Quit is a standard shortcut (tap once).\n\n"
-            "• Changes apply after you restart Kaira."
+            "• Changes apply after you restart Embr Voice."
         )
         lay.addWidget(tips_link)
         lay.addStretch()
@@ -4033,8 +4053,8 @@ class PreferencesDialog(QDialog):
 
         about_link = self._build_info_link(
             "ⓘ About the silence filter",
-            "Kaira — About the silence filter",
-            "Kaira runs a three-layer voice-activity check on every recording "
+            "Embr Voice — About the silence filter",
+            "Embr Voice runs a three-layer voice-activity check on every recording "
             "before calling OpenAI Whisper:\n\n"
             "1. RMS energy check — rejects true silence in ~0.1ms.\n"
             "2. Silero VAD — rejects near-silence and ambient noise.\n"
@@ -4171,19 +4191,19 @@ class PreferencesDialog(QDialog):
         # contained inside command (or vice versa), the user will briefly
         # trigger the subset combo while assembling the larger one — accidental
         # Whisper submissions of empty audio. Mathematically proven necessary
-        # and sufficient by research brief "Kaira Hotkey Validation..." (2026-04-16).
+        # and sufficient by research brief "Embr Voice Hotkey Validation..." (2026-04-16).
         if dict_fs < cmd_fs:
             return self._show_error(
                 "These shortcuts overlap — Command mode includes all of "
                 "Dictation's keys. When you reach for Command mode, "
-                "Kaira will briefly trigger Dictation first. Change one "
+                "Embr Voice will briefly trigger Dictation first. Change one "
                 "shortcut so they don't share all the same keys."
             )
         if cmd_fs < dict_fs:
             return self._show_error(
                 "These shortcuts overlap — Dictation includes all of "
                 "Command mode's keys. When you reach for Dictation, "
-                "Kaira will briefly trigger Command mode first. Change "
+                "Embr Voice will briefly trigger Command mode first. Change "
                 "one shortcut so they don't share all the same keys."
             )
 
@@ -4212,9 +4232,9 @@ class PreferencesDialog(QDialog):
         log.info(f"[SETTINGS] Saved hotkeys: {self._cfg['hotkeys']}")
 
         box = QMessageBox(self)
-        box.setWindowTitle("Kaira — Restart required")
+        box.setWindowTitle("Embr Voice — Restart required")
         box.setText("Your new hotkeys are saved.")
-        box.setInformativeText("Kaira needs to restart to apply them.")
+        box.setInformativeText("Embr Voice needs to restart to apply them.")
         box.setIcon(QMessageBox.Icon.Information)
         restart_btn = box.addButton("Restart Now", QMessageBox.ButtonRole.AcceptRole)
         later_btn   = box.addButton("Restart Later", QMessageBox.ButtonRole.RejectRole)
@@ -4224,7 +4244,7 @@ class PreferencesDialog(QDialog):
         self.accept()
         if box.clickedButton() is restart_btn:
             log.info("[SETTINGS] User chose Restart Now")
-            _restart_kaira_now()
+            _restart_embr_voice_now()
 
     def _validate_mod_only(self, keys, label):
         if not keys:
@@ -4265,7 +4285,7 @@ class PreferencesDialog(QDialog):
 # ============================================================
 
 def main():
-    log.info("[BOOT] Kaira starting...")
+    log.info("[BOOT] Embr Voice starting...")
     log.info(f"[BOOT] Python: {sys.executable}")
     log.info(f"[BOOT] PID: {os.getpid()}")
     log.info(f"[BOOT] CWD: {os.getcwd()}")
@@ -4282,7 +4302,7 @@ def main():
 
     # Set the Qt-level window icon so it appears on dialog title bars,
     # in the taskbar (for dev runs), and in Alt-Tab. PyInstaller already
-    # bakes kaira.ico into the .exe metadata via the spec; this call makes
+    # bakes embr_voice.ico into the .exe metadata via the spec; this call makes
     # it visible inside Qt-owned windows too.
     # Lookup order: sys._MEIPASS (PyInstaller runtime dir — _internal/ in
     # onedir, temp dir in onefile), then _internal/ next to the exe, then
@@ -4291,18 +4311,18 @@ def main():
         candidates = []
         meipass = getattr(sys, "_MEIPASS", None)
         if meipass:
-            candidates.append(os.path.join(meipass, "kaira.ico"))
+            candidates.append(os.path.join(meipass, "embr_voice.ico"))
         exe_dir = os.path.dirname(sys.executable)
-        candidates.append(os.path.join(exe_dir, "_internal", "kaira.ico"))
-        candidates.append(os.path.join(exe_dir, "kaira.ico"))
-        candidates.append(os.path.join(SCRIPT_DIR, "kaira.ico"))
+        candidates.append(os.path.join(exe_dir, "_internal", "embr_voice.ico"))
+        candidates.append(os.path.join(exe_dir, "embr_voice.ico"))
+        candidates.append(os.path.join(SCRIPT_DIR, "embr_voice.ico"))
         for icon_path in candidates:
             if os.path.exists(icon_path):
                 app.setWindowIcon(QIcon(icon_path))
                 log.info(f"[BOOT] Window icon loaded: {icon_path}")
                 break
         else:
-            log.warning(f"[BOOT] kaira.ico not found in any candidate path: {candidates}")
+            log.warning(f"[BOOT] embr_voice.ico not found in any candidate path: {candidates}")
     except Exception as e:
         log.warning(f"[BOOT] Could not load window icon: {e}")
 
@@ -4325,7 +4345,7 @@ def main():
     hotkeys  = settings["hotkeys"]
     start_paused = settings.get("paused", False)
     log.info("=" * 48)
-    log.info("  Kaira -- Voice Dictation Tool (PyQt6)")
+    log.info("  Embr Voice -- Voice Dictation Tool (PyQt6)")
     log.info("=" * 48)
     log.info(f"  Mic: {mic_name}")
     log.info(f"  Log: {log_file}")
@@ -4370,7 +4390,7 @@ def main():
              f">{vad_cfg.get('skip_above_ms', 10000)}ms)")
 
     log.info("[BOOT] Creating widget...")
-    widget = KairaWidget()
+    widget = EmbrVoiceWidget()
     # Gate visibility via _user_hidden BEFORE first show() so the paused-boot
     # case never flashes the overlay on-screen. In running state we show and
     # defense layers initialise via showEvent; in paused state we skip show.
@@ -4383,7 +4403,7 @@ def main():
     log.info(f"[BOOT] Widget pos: ({widget.x()}, {widget.y()}) size: {widget.width()}x{widget.height()}")
     log.info(f"[BOOT] Widget visible: {widget.isVisible()}")
 
-    # Stash globals so pause_kaira() / resume_kaira() can coordinate.
+    # Stash globals so pause_embr_voice() / resume_embr_voice() can coordinate.
     main._app    = app
     main._widget = widget
     main._paused = start_paused
