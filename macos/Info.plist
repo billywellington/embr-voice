@@ -6,8 +6,9 @@
 <key>CFBundleDisplayName</key><string>Embr Voice</string>
 <key>CFBundleIconFile</key><string>Embr.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>4</string>
+<key>LSUIElement</key><true/>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSMicrophoneUsageDescription</key><string>Embr Voice records your voice only when you start dictation.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>Embr Voice uses on-device speech recognition to turn your voice into text.</string>

@@ -13,6 +13,57 @@ func label(_ s:String, _ size:CGFloat, _ bold:Bool = false) -> NSTextField {
 }
 enum Phase { case ready, asking, recording, finishing }
 final class Voice: NSObject, NSApplicationDelegate {
+    let cloudItem = NSMenuItem(title:"OpenAI Smart Cleanup",action:#selector(toggleCloud),keyEquivalent:"")
+    let rawItem = NSMenuItem(title:"Copy original transcript",action:#selector(copyRaw),keyEquivalent:"")
+    var original = ""
+    var mode = ""
+    var cleaner:Task<Void,Never>?
+    let feed = AudioFeed()
+    var segment = UUID()
+    var prefix = ""
+    var queued:SFSpeechAudioBufferRecognitionRequest?
+    var segmentStart = 0.0
+    var lastUpdate = 0.0
+    var configuring = false
+    @objc func copyRaw() {
+        if !original.isEmpty { clipboard(original); flash("Original copied") }
+    }
+    func setCloud(_ enabled:Bool) {
+        cloudItem.state = enabled ? .on : .off
+        UserDefaults.standard.set(enabled,forKey:"openaiCleanup")
+    }
+    @objc func toggleCloud() {
+        if cloudItem.state == .on { setCloud(false); return }
+        if Vault.read() == nil { configure(); return }
+        setCloud(true)
+    }
+    @objc func configure() {
+        guard phase == .ready else { return }
+        configuring = true
+        defer { configuring = false }
+        let alert = NSAlert()
+        alert.messageText = "OpenAI Smart Cleanup"
+        alert.informativeText = "Save a key in macOS Keychain to enable cleanup. After you stop, transcripts of five words or more go to OpenAI for editing. Audio stays on your Mac. API charges apply. Turn this off for local cleanup."
+        let field = NSSecureTextField(frame:NSMakeRect(0,0,320,26))
+        field.placeholderString = "Paste OpenAI API key"
+        alert.accessoryView = field
+        alert.addButton(withTitle:"Save and Enable")
+        alert.addButton(withTitle:"Cancel")
+        alert.addButton(withTitle:"Remove Key")
+        NSApp.activate(ignoringOtherApps:true)
+        alert.window.initialFirstResponder = field
+        let response = alert.runModal()
+        let value = field.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
+        field.stringValue = ""
+        if response == .alertSecondButtonReturn { return }
+        let enable = response == .alertFirstButtonReturn
+        if enable && (!value.hasPrefix("sk-") || value.contains(where:{$0.isWhitespace})) {
+            flash("Check the API key format"); return
+        }
+        guard Vault.save(enable ? value : "") else { flash("Keychain update failed"); return }
+        setCloud(enable)
+        flash(enable ? "OpenAI cleanup enabled" : "Key removed")
+    }
     var window:NSWindow!
     var pill:NSPanel!
     let status = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
@@ -21,15 +72,37 @@ final class Voice: NSObject, NSApplicationDelegate {
     let preview = NSTextView()
     let paste = NSButton(checkboxWithTitle:"Paste into the active app",target:nil,action:nil)
     let badge = label("",14,true)
+    let tray = NSMenu()
+    let cancelItem = NSMenuItem(title:"Discard recording",action:#selector(discard),keyEquivalent:"")
+    let lastItem = NSMenuItem(title:"Copy last transcript",action:#selector(copyLast),keyEquivalent:"")
+    let pasteItem = NSMenuItem(title:"Paste into the active app",action:#selector(togglePaste),keyEquivalent:"")
+    var completed = ""
+    var countdown:Timer?
     let toggleItem = NSMenuItem(title:"Start dictation",action:#selector(toggle),keyEquivalent:"")
     var hot:EventHotKeyRef?
     var engine:AVAudioEngine?
     var speech:SFSpeechRecognizer?
-    var request:SFSpeechAudioBufferRecognitionRequest?
     var task:SFSpeechRecognitionTask?
     var timer:Timer?
     var target:pid_t?
-    var phase = Phase.ready
+    var phase = Phase.ready {
+        didSet {
+            cancelItem.isHidden = phase == .ready
+            toggleItem.isEnabled = phase == .ready || phase == .recording
+            lastItem.isEnabled = !completed.isEmpty && phase == .ready
+            rawItem.isEnabled = phase == .ready && !original.isEmpty
+            cloudItem.isEnabled = phase == .ready
+            let icon:String
+            switch phase {
+            case .ready: icon = "waveform"
+            case .asking: icon = "mic"
+            case .recording: icon = "stop.circle.fill"
+            case .finishing: icon = "ellipsis.circle"
+            }
+            status.button?.image = NSImage(systemSymbolName:icon,accessibilityDescription:phase == .recording ? "Stop dictation" : "Embr Voice")
+            status.button?.toolTip = phase == .recording ? "Click to stop dictation" : "Embr Voice • Click to dictate • Right-click for options"
+        }
+    }
     var session = UUID()
     var latest = ""
     func applicationDidFinishLaunching(_ notification:Notification) {
@@ -44,12 +117,29 @@ final class Voice: NSObject, NSApplicationDelegate {
         edit.submenu?.addItem(withTitle:"Copy",action:#selector(NSText.copy(_:)),keyEquivalent:"c")
         edit.submenu?.addItem(withTitle:"Select All",action:#selector(NSText.selectAll(_:)),keyEquivalent:"a")
         NSApp.mainMenu = bar
-        let tray = NSMenu()
+        edit.submenu?.addItem(withTitle:"Paste",action:#selector(NSText.paste(_:)),keyEquivalent:"v")
+        toggleItem.target = self
+        cloudItem.state = UserDefaults.standard.bool(forKey:"openaiCleanup") ? .on : .off
+        rawItem.isEnabled = false
+        tray.autoenablesItems = false
         tray.addItem(toggleItem)
-        tray.addItem(withTitle:"Show Embr Voice",action:#selector(show),keyEquivalent:"")
+        cancelItem.isHidden = true
+        lastItem.isEnabled = false
+        for item in [cancelItem,lastItem,rawItem,pasteItem,cloudItem] {
+            item.target = self
+            tray.addItem(item)
+        }
+        tray.addItem(.separator())
+        tray.addItem(withTitle:"OpenAI API Key…",action:#selector(configure),keyEquivalent:"").target = self
+        tray.addItem(withTitle:"Show Embr Voice",action:#selector(show),keyEquivalent:"").target = self
         tray.addItem(.separator())
         tray.addItem(withTitle:"Quit Embr Voice",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
-        status.menu = tray
+        if let button = status.button {
+            button.target = self
+            button.action = #selector(menuClick(_:))
+            button.sendAction(on:[.leftMouseUp,.rightMouseUp])
+            button.toolTip = "Embr Voice • Click to dictate • Right-click for options"
+        }
         status.button?.image = NSImage(systemSymbolName:"waveform",accessibilityDescription:"Embr Voice")
         window = NSWindow(contentRect:NSMakeRect(0,0,480,482),styleMask:[.titled,.closable,.miniaturizable,.fullSizeContentView],backing:.buffered,defer:false)
         window.title = "Embr Voice"
@@ -94,10 +184,12 @@ final class Voice: NSObject, NSApplicationDelegate {
         scroll.documentView = preview
         paste.target = self
         paste.action = #selector(allowPaste)
-        paste.state = AXIsProcessTrusted() ? .on : .off
+        let enabled = UserDefaults.standard.object(forKey:"autoPaste") as? Bool ?? AXIsProcessTrusted()
+        paste.state = enabled ? .on : .off
+        pasteItem.state = paste.state
         place(paste,30,50,286,30)
         place(NSButton(title:"Copy",target:self,action:#selector(copyText)),348,48,106,32)
-        place(label("English (US)   •   On-device speech   •   0.1 beta",12),20,14,440,24)
+        place(label("English (US)   •   On-device speech   •   0.4 beta",12),20,14,440,24)
         pill = NSPanel(contentRect:NSMakeRect(0,0,248,44),styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
         pill.isOpaque = false
         pill.backgroundColor = .clear
@@ -122,14 +214,64 @@ final class Voice: NSObject, NSApplicationDelegate {
             shortcut.stringValue = "Shortcut unavailable • use the button or menu bar"
         }
         window.center()
-        show()
+        toast("Embr Voice   ·   Ready in menu bar")
+        DispatchQueue.main.asyncAfter(deadline:.now()+2) {
+            if self.phase == .ready { self.pill.orderOut(nil) }
+        }
+    }
+    @objc func menuClick(_ button:NSStatusBarButton) {
+        if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
+            tray.popUp(positioning:nil,at:NSPoint(x:0,y:button.bounds.minY),in:button)
+        } else {
+            toggle()
+        }
     }
     @objc func show() {
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
     }
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool)->Bool { show(); return true }
+    @objc func copyLast() {
+        guard !completed.isEmpty, phase == .ready else { return }
+        clipboard(completed)
+        hint.stringValue = "Last completed transcript copied."
+        flash("Last transcript copied")
+    }
+    func flash(_ text:String) {
+        toast(text)
+        let id = session
+        DispatchQueue.main.asyncAfter(deadline:.now()+2) {
+            if self.session == id && self.badge.stringValue == text { self.pill.orderOut(nil) }
+        }
+    }
+    @objc func discard() {
+        guard phase != .ready else { return }
+        prefix = ""
+        session = UUID()
+        segment = UUID()
+        cleaner?.cancel()
+        cleaner = nil
+        queued = nil
+        closeMic()
+        task?.cancel()
+        task = nil
+        speech = nil
+        latest = completed
+        preview.string = completed.isEmpty ? "Your words will appear here." : completed
+        phase = .ready
+        status.button?.contentTintColor = nil
+        action.title = "Start dictation"
+        toggleItem.title = action.title
+        hint.stringValue = "Recording discarded. Clipboard unchanged."
+        flash("Recording discarded")
+    }
+    @objc func togglePaste() {
+        paste.state = paste.state == .on ? .off : .on
+        allowPaste()
+    }
     @objc func allowPaste() {
+        pasteItem.state = paste.state
+        UserDefaults.standard.set(paste.state == .on,forKey:"autoPaste")
         if paste.state == .on && !AXIsProcessTrusted() {
             _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt":true] as CFDictionary)
             hint.stringValue = "Allow Embr Voice in Privacy & Security → Accessibility.\nUntil then, use ⌘V to paste."
@@ -150,6 +292,7 @@ final class Voice: NSObject, NSApplicationDelegate {
         pill.orderFrontRegardless()
     }
     @objc func toggle() {
+        guard !configuring else { return }
         if phase == .recording { stop(); return }
         guard phase == .ready else { return }
         let id = UUID()
@@ -159,9 +302,11 @@ final class Voice: NSObject, NSApplicationDelegate {
         hint.stringValue = "Checking microphone and speech permissions…"
         AVCaptureDevice.requestAccess(for:.audio) { ok in
             DispatchQueue.main.async {
+                guard self.session == id else { return }
                 guard ok else { self.finish("Enable Microphone in System Settings → Privacy & Security."); return }
                 SFSpeechRecognizer.requestAuthorization { auth in
                     DispatchQueue.main.async {
+                        guard self.session == id else { return }
                         guard auth == .authorized else { self.finish("Enable Speech Recognition in Privacy & Security."); return }
                         self.start(id)
                     }
@@ -169,52 +314,132 @@ final class Voice: NSObject, NSApplicationDelegate {
             }
         }
     }
+    func newRequest() -> SFSpeechAudioBufferRecognitionRequest {
+        let req = SFSpeechAudioBufferRecognitionRequest()
+        req.requiresOnDeviceRecognition = true
+        req.shouldReportPartialResults = true
+        req.addsPunctuation = true
+        req.contextualStrings = ["Embr Voice"]
+        return req
+    }
     func start(_ id:UUID) {
         guard let recognizer = SFSpeechRecognizer(locale:Locale(identifier:"en-US")), recognizer.supportsOnDeviceRecognition else {
-            finish("US English on-device speech unavailable. Enable English (US) Dictation in Keyboard settings and retry."); return
+            finish("Enable on-device English (US) Dictation in Keyboard settings and retry."); return
         }
         speech = recognizer
         let audio = AVAudioEngine()
         let node = audio.inputNode
         let format = node.outputFormat(forBus:0)
         guard format.sampleRate > 0 && format.channelCount > 0 else { finish("Connect a microphone and try again."); return }
-        let req = SFSpeechAudioBufferRecognitionRequest()
-        req.requiresOnDeviceRecognition = true
-        req.shouldReportPartialResults = true
-        req.addsPunctuation = true
-        node.installTap(onBus:0,bufferSize:1024,format:format) { buffer,_ in req.append(buffer) }
+        let req = newRequest()
+        feed.swap(req)
+        node.installTap(onBus:0,bufferSize:1024,format:format) { [feed] buffer,_ in feed.append(buffer) }
         engine = audio
-        request = req
         do { try audio.start() } catch { finish(error.localizedDescription); return }
         phase = .recording
+        prefix = ""
         latest = ""
         preview.string = ""
         action.title = "Stop dictation"
         toggleItem.title = action.title
         status.button?.contentTintColor = orange
-        hint.stringValue = "Listening… Press the shortcut or Stop when done.\nRecord up to 55 seconds."
-        toast("●   Listening   ·   ⌃⌥Space to stop")
-        task = recognizer.recognitionTask(with:req) { result,error in
-            DispatchQueue.main.async {
-                guard self.session == id else { return }
-                if let result {
-                    self.latest = result.bestTranscription.formattedString.trimmingCharacters(in:.whitespacesAndNewlines)
-                    self.preview.string = self.latest
-                    self.preview.scrollToEndOfDocument(nil)
-                    if result.isFinal { self.finish(nil); return }
-                }
-                if let error { self.finish(error.localizedDescription) }
+        hint.stringValue = "Listening… Press the shortcut or Stop when done."
+        let start = ProcessInfo.processInfo.systemUptime
+        toast("●   Listening   ·   0:00")
+        listen(req)
+        let clock = Timer(timeInterval:1,repeats:true) { [weak self] tick in
+            guard let self, self.phase == .recording, self.session == id else { tick.invalidate(); return }
+            let now = ProcessInfo.processInfo.systemUptime
+            let elapsed = Int(now-start)
+            self.badge.stringValue = String(format:"●   Listening   ·   %d:%02d",elapsed/60,elapsed%60)
+            let age = now-self.segmentStart
+            if self.queued == nil && (Segments.rotate(age:age,pause:now-self.lastUpdate)) {
+                let next = self.newRequest()
+                self.queued = next
+                self.feed.swap(next)
+                self.watchdog()
             }
         }
-        timer = Timer.scheduledTimer(withTimeInterval:55,repeats:false) { _ in self.stop() }
+        countdown = clock
+        RunLoop.main.add(clock,forMode:.common)
+    }
+    func listen(_ req:SFSpeechAudioBufferRecognitionRequest) {
+        let token = UUID()
+        segment = token
+        segmentStart = ProcessInfo.processInfo.systemUptime
+        lastUpdate = segmentStart
+        task = speech?.recognitionTask(with:req) { result,error in
+            DispatchQueue.main.async {
+                guard self.segment == token else { return }
+                if let result {
+                    let text = result.bestTranscription.formattedString.trimmingCharacters(in:.whitespacesAndNewlines)
+                    if !text.isEmpty {
+                        self.lastUpdate = ProcessInfo.processInfo.systemUptime
+                        self.latest = Segments.join(self.prefix,text)
+                        self.preview.string = self.latest
+                        self.preview.scrollToEndOfDocument(nil)
+                    }
+                    if result.isFinal { self.advance(); return }
+                }
+                if let error {
+                    if self.queued != nil || self.phase == .finishing || (error as NSError).code == 1110 {
+                        self.advance()
+                    } else { self.finish(error.localizedDescription) }
+                }
+            }
+        }
+        if phase == .finishing { watchdog() }
+    }
+    func watchdog() {
+        timer?.invalidate()
+        let token = segment
+        let wait = Timer(timeInterval:7,repeats:false) { [weak self] _ in
+            guard let self, self.segment == token else { return }
+            self.task?.cancel()
+            self.advance()
+        }
+        timer = wait
+        RunLoop.main.add(wait,forMode:.common)
+    }
+    func advance() {
+        timer?.invalidate()
+        segment = UUID()
+        prefix = latest
+        task = nil
+        if let next = queued {
+            queued = nil
+            listen(next)
+        } else if phase == .recording {
+            let next = newRequest()
+            feed.swap(next)
+            listen(next)
+        } else {
+            guard !latest.isEmpty else { finish("No speech detected. Try again."); return }
+            let id = session
+            let raw = latest
+            let cloud = cloudItem.state == .on
+            toast("Cleaning up…")
+            hint.stringValue = "Cleaning up…"
+            cleaner = Task { @MainActor in
+                let (text,source) = await Cleanup.run(raw,cloud:cloud)
+                guard self.session == id, !Task.isCancelled else { return }
+                self.original = raw
+                self.latest = text
+                self.mode = source
+                self.preview.string = text
+                self.finish(nil)
+            }
+        }
     }
     func closeMic() {
         engine?.stop()
         engine?.inputNode.removeTap(onBus:0)
         engine = nil
-        request?.endAudio()
-        request = nil
+        feed.swap(nil)
+        countdown?.invalidate()
+        countdown = nil
         timer?.invalidate()
+        timer = nil
     }
     func stop() {
         guard phase == .recording else { return }
@@ -222,14 +447,20 @@ final class Voice: NSObject, NSApplicationDelegate {
         closeMic()
         toast("Finishing…")
         hint.stringValue = "Finishing transcription…"
-        timer = Timer.scheduledTimer(withTimeInterval:5,repeats:false) { _ in self.finish("Timed out. Review the text and use Copy.") }
+        watchdog()
     }
     func finish(_ error:String?) {
+        prefix = ""
         session = UUID()
+        segment = UUID()
+        cleaner?.cancel()
+        cleaner = nil
+        queued = nil
         closeMic()
         task?.cancel()
         task = nil
         speech = nil
+        if error == nil && !latest.isEmpty { completed = latest }
         phase = .ready
         status.button?.contentTintColor = nil
         action.title = "Start dictation"
@@ -252,14 +483,12 @@ final class Voice: NSObject, NSApplicationDelegate {
             up.postToPid(pid)
             message = "Paste sent   ·   Text copied"
         }
-        hint.stringValue = message
-        toast(message)
-        let id = session
-        DispatchQueue.main.asyncAfter(deadline:.now()+2) { if self.session == id { self.pill.orderOut(nil) } }
+        hint.stringValue = mode + " • " + message
+        flash(mode + " · Copied")
     }
 }
 let app = NSApplication.shared
 let delegate = Voice()
 app.delegate = delegate
-app.setActivationPolicy(.regular)
+app.setActivationPolicy(.accessory)
 app.run()
