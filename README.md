@@ -1,6 +1,6 @@
 # Embr Voice
 
-**Platform status** — Windows only. A macOS version is planned. No Mac build is available in this repository.
+**Platform status** — Windows client and [native macOS beta](macos/README.md). The instructions below apply to Windows.
 
 Free, open-source voice dictation for Windows. Press a hotkey, speak, and your words get pasted into any app.
 
